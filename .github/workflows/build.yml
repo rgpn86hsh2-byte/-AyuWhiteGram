@@ -33,7 +33,35 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         python3 -c '
-        import json, subprocess, urllib.request, urllib.parse
+        import json, subprocess, urllib.request, urllib.parse, zipfile, struct, os
+
+        def is_decrypted_ipa(path):
+            try:
+                with zipfile.ZipFile(path, "r") as z:
+                    bins = [f for f in z.namelist() if f.startswith("Payload/") and f.endswith(".app/Telegram")]
+                    if not bins: return False
+                    data = z.read(bins[0])
+                    offset = 0
+                    magic = struct.unpack_from("<I", data, 0)[0]
+                    if magic == 0xcafebabe:
+                        nfat = struct.unpack_from(">I", data, 4)[0]
+                        for i in range(nfat):
+                            cputype, _, off, _, _ = struct.unpack_from(">IIIII", data, 8 + i*20)
+                            if cputype == 0x0100000c:
+                                offset = off
+                                break
+                    magic64, _, _, _, ncmds, _, _, _ = struct.unpack_from("<IIIIIIII", data, offset)
+                    if magic64 != 0xfeedfacf: return False
+                    pos = offset + 32
+                    for _ in range(ncmds):
+                        cmd, cmdsize = struct.unpack_from("<II", data, pos)
+                        if cmd == 0x2c: # LC_ENCRYPTION_INFO_64
+                            _, _, cryptid = struct.unpack_from("<III", data, pos + 8)
+                            return cryptid == 0
+                        pos += cmdsize
+            except Exception:
+                return False
+            return False
 
         queries = [
             "Telegram decrypted ipa",
@@ -52,18 +80,23 @@ jobs:
                         for a in rel.get("assets", []):
                             n = a["name"].lower()
                             if "telegram" in n and n.endswith(".ipa") and not any(x in n for x in ["nicegram", "swiftgram", "ayu", "plus", "cherry", "ime"]):
-                                print("FOUND FRESH:", r["full_name"], a["name"])
+                                print("CHECKING:", r["full_name"], a["name"])
                                 urllib.request.urlretrieve(a["browser_download_url"], "base.ipa")
-                                exit(0)
+                                if is_decrypted_ipa("base.ipa"):
+                                    print("SUCCESS! DECRYPTED IPA FOUND:", r["full_name"], a["name"])
+                                    exit(0)
+                                else:
+                                    print("SKIPPED (Encrypted/Invalid):", a["name"])
+                                    os.remove("base.ipa")
                 except Exception:
                     pass
-        print("IPA not found")
+        print("No valid decrypted IPA found")
         exit(1)
         '
 
     - name: Inject Dylib into IPA
       run: |
-        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices
+        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices --remove-plugins
 
     - name: Upload Ready IPA
       uses: actions/upload-artifact@v4
