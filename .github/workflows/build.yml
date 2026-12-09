@@ -31,7 +31,11 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh release download -R swaggyP36000/TrollStore-IPAs -p "*Telegram*.ipa" -O base.ipa
+        URL=$(gh api "repos/swaggyP36000/TrollStore-IPAs/releases?per_page=30" --jq '[.[].assets[] | select(.name | test("Telegram.*\\.ipa$"; "i"))][0].browser_download_url')
+        if [ -z "$URL" ]; then
+          URL=$(gh api "repos/Neoncat-OG/TrollStore-IPAs/releases?per_page=30" --jq '[.[].assets[] | select(.name | test("Telegram.*\\.ipa$"; "i"))][0].browser_download_url')
+        fi
+        curl -L -f "$URL" -o base.ipa
 
     - name: Inject Dylib into IPA
       run: |
