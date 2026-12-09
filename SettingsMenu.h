@@ -35,7 +35,7 @@
     UILabel *versionLbl = [[UILabel alloc] initWithFrame:CGRectMake(0, 84, self.view.bounds.size.width, 20)];
     versionLbl.text = @"Full Mod v1.0 • iPhone Edition";
     versionLbl.textAlignment = NSTextAlignmentCenter;
-    versionLbl.font = [UIFont systemFontOfSize:13 weight:UIFontMedium];
+    versionLbl.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     versionLbl.textColor = [UIColor secondaryLabelColor];
     versionLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [headerView addSubview:versionLbl];
@@ -71,7 +71,7 @@
     UILabel *footerLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 50)];
     footerLabel.text = @"Вызов меню: удержание 2 пальцами (0.6 сек)";
     footerLabel.textAlignment = NSTextAlignmentCenter;
-    footerLabel.font = [UIFont systemFontOfSize:12 weight:UIFontRegular];
+    footerLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
     footerLabel.textColor = [UIColor tertiaryLabelColor];
     self.tableView.tableFooterView = footerLabel;
 }
@@ -101,7 +101,7 @@
     
     ModSettingItem *item = self.sections[indexPath.section][indexPath.row];
     cell.textLabel.text = item.title;
-    cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontSemibold];
+    cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
     cell.detailTextLabel.text = item.subtitle;
     cell.detailTextLabel.textColor = [UIColor secondaryLabelColor];
     
