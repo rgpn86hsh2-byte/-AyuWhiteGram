@@ -13,22 +13,10 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Setup Theos and iOS Toolchain
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y fakeroot zip unzip curl git perl xz-utils
-        gh repo clone theos/theos /home/runner/theos -- --recursive
-        mkdir -p /home/runner/theos/toolchain
-        gh release download -R sbingner/llvm-project -p "*linux-x86_64*.tar.xz" -D /tmp
-        tar -xJf /tmp/*linux-x86_64*.tar.xz -C /home/runner/theos/toolchain
-        gh repo clone theos/sdks /tmp/sdks -- --depth=1
-        mv /tmp/sdks/*.sdk /home/runner/theos/sdks/
+    - name: Setup Theos
+      uses: Randomblock1/theos-action@v1.6
 
     - name: Compile Tweak
-      env:
-        THEOS: /home/runner/theos
       run: |
         make _THEOS_TARGET_IPHONE_CODESIGN=0
 
