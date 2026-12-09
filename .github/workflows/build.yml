@@ -24,6 +24,7 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        rm -rf /tmp/cyan
         gh repo clone asdfzxcvbn/pyzule-rw /tmp/cyan
         pip install --break-system-packages /tmp/cyan
 
@@ -52,7 +53,7 @@ jobs:
 
     - name: Inject Dylib into IPA
       run: |
-        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib
+        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices
 
     - name: Upload Ready IPA
       uses: actions/upload-artifact@v4
