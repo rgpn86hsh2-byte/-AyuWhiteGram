@@ -71,7 +71,14 @@
                                                                                    message:@"Вы действительно хотите позвонить?"
                                                                             preferredStyle:UIAlertControllerStyleAlert];
                     [alert addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
-                    UIWindow *keyWindow = [UIApplication sharedApplication].windows.firstObject;
+                    
+                    UIWindow *keyWindow = nil;
+                    for (UIWindowScene *scene in [UIApplication sharedApplication].connectedScenes) {
+                        if (scene.activationState == UISceneActivationStateForegroundActive) {
+                            keyWindow = scene.windows.firstObject;
+                            break;
+                        }
+                    }
                     UIViewController *topVC = keyWindow.rootViewController;
                     while (topVC.presentedViewController) topVC = topVC.presentedViewController;
                     [topVC presentViewController:alert animated:YES completion:nil];
