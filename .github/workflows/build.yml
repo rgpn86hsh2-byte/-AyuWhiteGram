@@ -27,7 +27,7 @@ jobs:
 
     - name: Inject Dylib into IPA
       run: |
-        pip install --break-system-packages https://github.com
+        pip install --break-system-packages pyzule
         cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices
 
     - name: Upload Ready IPA
