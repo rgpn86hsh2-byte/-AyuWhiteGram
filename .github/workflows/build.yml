@@ -20,11 +20,10 @@ jobs:
       run: |
         make _THEOS_TARGET_IPHONE_CODESIGN=0
 
-    - name: Download Base Telegram IPA
-      env:
-        GH_TOKEN: ${{ github.token }}
+    - name: Fetch Decrypted Telegram IPA
       run: |
-        gh release download base -p "*.ipa" -O base.ipa
+        curl -L -f "https://github.com" -o base.ipa || \
+        curl -L -f "https://archive.org" -o base.ipa
 
     - name: Inject Dylib into IPA
       run: |
