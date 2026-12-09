@@ -1,83 +1,7 @@
-#import "StorageAndModel.h"
-
-@interface CustomModSettingsController : UITableViewController
-@property (nonatomic, strong) NSArray<NSArray<ModSettingItem *> *> *sections;
-@property (nonatomic, strong) NSArray<NSString *> *sectionHeaders;
-@end
-
-@implementation CustomModSettingsController
-
-- (instancetype)init {
-    return [super initWithStyle:UITableViewStyleInsetGrouped];
-}
-
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title = @"AyuWhiteGram";
-    self.navigationController.navigationBar.prefersLargeTitles = YES;
-    
-    UIBarButtonItem *closeBtn = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose target:self action:@selector(closeMenu)];
-    self.navigationItem.rightBarButtonItem = closeBtn;
-
-    UIView *headerView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 115)];
-    UIView *badgeBg = [[UIView alloc] initWithFrame:CGRectMake((self.view.bounds.size.width - 66) / 2, 10, 66, 66)];
-    badgeBg.backgroundColor = [UIColor systemIndigoColor];
-    badgeBg.layer.cornerRadius = 18;
-    badgeBg.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
-    
-    UIImageView *logoImg = [[UIImageView alloc] initWithFrame:CGRectMake(15, 15, 36, 36)];
-    logoImg.image = [UIImage systemImageNamed:@"sparkles"];
-    logoImg.tintColor = [UIColor whiteColor];
-    logoImg.contentMode = UIViewContentModeScaleAspectFit;
-    [badgeBg addSubview:logoImg];
-    [headerView addSubview:badgeBg];
-    
-    UILabel *versionLbl = [[UILabel alloc] initWithFrame:CGRectMake(0, 84, self.view.bounds.size.width, 20)];
-    versionLbl.text = @"Full Mod v1.0 • iPhone Edition";
-    versionLbl.textAlignment = NSTextAlignmentCenter;
-    versionLbl.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
-    versionLbl.textColor = [UIColor secondaryLabelColor];
-    versionLbl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    [headerView addSubview:versionLbl];
-    self.tableView.tableHeaderView = headerView;
-
-    self.sectionHeaders = @[
-        @"Режим Призрака (AyuGram)",
-        @"Сообщения и Защита",
-        @"Комфорт и Медиа",
-        @"Управление базой"
-    ];
-    
-    self.sections = @[
-        @[
-            [ModSettingItem itemWithTitle:@"Не читать сообщения" subtitle:@"Собеседник не увидит две галочки" icon:@"eye.slash.fill" color:[UIColor systemIndigoColor] key:@"CustomMod_GhostRead"],
-            [ModSettingItem itemWithTitle:@"Скрыть время захода" subtitle:@"Блокирует отправку статуса «В сети»" icon:@"clock.badge.xmark.fill" color:[UIColor systemPurpleColor] key:@"CustomMod_GhostOnline"],
-            [ModSettingItem itemWithTitle:@"Скрыть «Печатает...»" subtitle:@"Не показывать набор текста и запись ГС" icon:@"ellipsis.bubble.fill" color:[UIColor systemTealColor] key:@"CustomMod_HideTyping"],
-            [ModSettingItem itemWithTitle:@"Анонимные истории" subtitle:@"Не отправлять просмотр сторис" icon:@"circle.dashed" color:[UIColor systemPinkColor] key:@"CustomMod_GhostStories"]
-        ],
-        @[
-            [ModSettingItem itemWithTitle:@"Анти-удаление сообщений" subtitle:@"Сохраняет удалённые чаты и ставит 🗑" icon:@"trash.slash.fill" color:[UIColor systemOrangeColor] key:@"CustomMod_AntiDelete"],
-            [ModSettingItem itemWithTitle:@"Разрешить скриншоты" subtitle:@"Снимает защиту от записи экрана" icon:@"camera.viewfinder" color:[UIColor systemGreenColor] key:@"CustomMod_AllowScreenshots"]
-        ],
-        @[
-            [ModSettingItem itemWithTitle:@"Без рекламы в каналах" subtitle:@"Вырезает спонсорские посты" icon:@"nosign" color:[UIColor systemRedColor] key:@"CustomMod_NoAds"],
-            [ModSettingItem itemWithTitle:@"Подтверждение звонков" subtitle:@"Спрашивать перед аудио/видео звонком" icon:@"phone.badge.checkmark" color:[UIColor systemBlueColor] key:@"CustomMod_ConfirmCalls"]
-        ],
-        @[
-            [ModSettingItem actionWithTitle:@"Очистить базу удалённых" subtitle:@"Сбросить кэш сохранённых ID сообщений" icon:@"arrow.counterclockwise" color:[UIColor systemGrayColor] key:@"Action_ClearDeleted"]
-        ]
-    ];
-    
-    UILabel *footerLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 50)];
-    footerLabel.text = @"Вызов меню: удержание 2 пальцами (0.6 сек)";
-    footerLabel.textAlignment = NSTextAlignmentCenter;
-    footerLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
-    footerLabel.textColor = [UIColor tertiaryLabelColor];
-    self.tableView.tableFooterView = footerLabel;
-}
-
 - (void)closeMenu {
-    [self dismissViewControllerAnimated:YES completion:nil];
+    [self dismissViewControllerAnimated:YES completion:^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
+    }];
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
@@ -92,16 +16,27 @@
     return self.sectionHeaders[section];
 }
 
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    ModSettingItem *item = self.sections[indexPath.section][indexPath.row];
+    if (item.type == ModItemTypeSegment) return 86.0;
+    if (item.type == ModItemTypeSlider) return 76.0;
+    return 58.0;
+}
+
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    static NSString *cellId = @"ModSettingCell";
+    NSString *cellId = [NSString stringWithFormat:@"ModCell_%ld_%ld", (long)indexPath.section, (long)indexPath.row];
     UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:cellId];
     if (!cell) {
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:cellId];
     }
     
+    for (UIView *sub in cell.contentView.subviews) {
+        if (sub.tag >= 9000) [sub removeFromSuperview];
+    }
+    
     ModSettingItem *item = self.sections[indexPath.section][indexPath.row];
     cell.textLabel.text = item.title;
-    cell.textLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    cell.textLabel.font = [DeletedMessagesStorage customModFontWithSize:15 weight:UIFontWeightSemibold];
     cell.detailTextLabel.text = item.subtitle;
     cell.detailTextLabel.textColor = [UIColor secondaryLabelColor];
     
@@ -122,19 +57,34 @@
     UIGraphicsEndImageContext();
     cell.imageView.image = finalIcon;
     
-    if (item.isActionButton) {
-        cell.accessoryView = nil;
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    } else {
-        cell.accessoryType = UITableViewCellAccessoryNone;
-        cell.selectionStyle = UITableViewCellSelectionStyleNone;
-        
+    cell.accessoryView = nil;
+    cell.accessoryType = UITableViewCellAccessoryNone;
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    
+    if (item.type == ModItemTypeSwitch) {
         UISwitch *toggle = [[UISwitch alloc] init];
         toggle.on = isSettingEnabled(item.defaultsKey);
         toggle.tag = (indexPath.section * 100) + indexPath.row;
         [toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;
+    } else if (item.type == ModItemTypeAction) {
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+    } else if (item.type == ModItemTypeSegment) {
+        UISegmentedControl *seg = [[UISegmentedControl alloc] initWithItems:item.segmentTitles];
+        seg.frame = CGRectMake(16, 44, tableView.bounds.size.width - 64, 32);
+        seg.selectedSegmentIndex = getSettingInt(item.defaultsKey, 0);
+        seg.tag = 9000 + (indexPath.section * 100) + indexPath.row;
+        [seg addTarget:self action:@selector(segmentChanged:) forControlEvents:UIControlEventValueChanged];
+        [cell.contentView addSubview:seg];
+    } else if (item.type == ModItemTypeSlider) {
+        UISlider *slider = [[UISlider alloc] initWithFrame:CGRectMake(58, 42, tableView.bounds.size.width - 108, 28)];
+        slider.minimumValue = 0.05f;
+        slider.maximumValue = 0.65f;
+        slider.value = getSettingFloat(item.defaultsKey, 0.18f);
+        slider.tag = 9000 + (indexPath.section * 100) + indexPath.row;
+        [slider addTarget:self action:@selector(sliderChanged:) forControlEvents:UIControlEventValueChanged];
+        [cell.contentView addSubview:slider];
     }
     
     return cell;
@@ -144,11 +94,29 @@
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     ModSettingItem *item = self.sections[indexPath.section][indexPath.row];
     
-    if (item.isActionButton && [item.defaultsKey isEqualToString:@"Action_ClearDeleted"]) {
-        [DeletedMessagesStorage clearHistory];
-        UIAlertController *okAlert = [UIAlertController alertControllerWithTitle:@"Готово" message:@"База удалённых сообщений очищена." preferredStyle:UIAlertControllerStyleAlert];
-        [okAlert addAction:[UIAlertAction actionWithTitle:@"ОК" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:okAlert animated:YES completion:nil];
+    if (item.type == ModItemTypeAction) {
+        if ([item.defaultsKey isEqualToString:@"Action_ClearDeleted"]) {
+            [DeletedMessagesStorage clearHistory];
+            UIAlertController *okAlert = [UIAlertController alertControllerWithTitle:@"Готово" message:@"База удалённых сообщений очищена." preferredStyle:UIAlertControllerStyleAlert];
+            [okAlert addAction:[UIAlertAction actionWithTitle:@"ОК" style:UIAlertActionStyleDefault handler:nil]];
+            [self presentViewController:okAlert animated:YES completion:nil];
+        } else if ([item.defaultsKey isEqualToString:@"Action_SetStars"]) {
+            UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Локальные Звёзды ★" message:@"Введите нужное количество звёзд для отображения:" preferredStyle:UIAlertControllerStyleAlert];
+            [alert addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+                tf.keyboardType = UIKeyboardTypeNumberPad;
+                tf.text = [NSString stringWithFormat:@"%ld", (long)getSettingInt(@"AyuMod_LocalStars", 5000)];
+            }];
+            [alert addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
+            [alert addAction:[UIAlertAction actionWithTitle:@"Сохранить" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+                NSInteger val = [alert.textFields.firstObject.text integerValue];
+                [[NSUserDefaults standardUserDefaults] setInteger:val forKey:@"AyuMod_LocalStars"];
+                [[NSUserDefaults standardUserDefaults] synchronize];
+                [self viewDidLoad];
+                [self.tableView reloadData];
+                [[NSNotificationCenter defaultCenter] postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
+            }]];
+            [self presentViewController:alert animated:YES completion:nil];
+        }
     }
 }
 
@@ -161,6 +129,31 @@
     [haptic impactOccurred];
     
     [[NSUserDefaults standardUserDefaults] setBool:sender.isOn forKey:item.defaultsKey];
+    [[NSUserDefaults standardUserDefaults] synchronize];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
+}
+
+- (void)segmentChanged:(UISegmentedControl *)sender {
+    NSInteger raw = sender.tag - 9000;
+    NSInteger section = raw / 100;
+    NSInteger row = raw % 100;
+    ModSettingItem *item = self.sections[section][row];
+    
+    [[NSUserDefaults standardUserDefaults] setInteger:sender.selectedSegmentIndex forKey:item.defaultsKey];
+    [[NSUserDefaults standardUserDefaults] synchronize];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
+    if ([item.defaultsKey isEqualToString:@"AyuMod_FontStyleIndex"]) {
+        [self.tableView reloadData];
+    }
+}
+
+- (void)sliderChanged:(UISlider *)sender {
+    NSInteger raw = sender.tag - 9000;
+    NSInteger section = raw / 100;
+    NSInteger row = raw % 100;
+    ModSettingItem *item = self.sections[section][row];
+    
+    [[NSUserDefaults standardUserDefaults] setFloat:sender.value forKey:item.defaultsKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
 
