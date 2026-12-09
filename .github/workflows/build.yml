@@ -7,17 +7,22 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - name: Install Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y fakeroot ldid zip unzip curl git clang llvm
+
     - name: Setup Theos
       run: |
         git clone --recursive https://github.com $HOME/theos
         curl -LO https://github.com
-        unzip master.zip
+        unzip -q master.zip
         mv sdks-master/*.sdk $HOME/theos/sdks/
 
     - name: Compile Tweak
