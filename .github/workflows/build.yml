@@ -19,6 +19,8 @@ jobs:
         sudo apt-get install -y fakeroot zip unzip curl git clang llvm perl
 
     - name: Setup Theos
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         gh repo clone theos/theos $HOME/theos -- --recursive
         gh repo clone theos/sdks /tmp/sdks -- --depth=1
