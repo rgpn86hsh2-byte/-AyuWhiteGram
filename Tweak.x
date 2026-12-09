@@ -1,14 +1,18 @@
 #import "StorageAndModel.h"
 
+static BOOL isTweakReady = NO;
+
 @interface CustomModSettingsController : UITableViewController
 @property (nonatomic, strong) NSArray *sections;
 @property (nonatomic, strong) NSArray *sectionHeaders;
 @end
 
 @implementation CustomModSettingsController
+
 - (instancetype)init {
     return [super initWithStyle:UITableViewStyleInsetGrouped];
 }
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"AyuWhiteGram";
@@ -104,21 +108,26 @@
             postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
     }];
 }
+
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv {
     return self.sections.count;
 }
+
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
     return [self.sections[s] count];
 }
+
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s {
     return self.sectionHeaders[s];
 }
+
 - (CGFloat)tableView:(UITableView *)tv heightForRowAtIndexPath:(NSIndexPath *)ip {
     ModSettingItem *item = self.sections[ip.section][ip.row];
     if (item.type == ModItemTypeSegment) return 84.0;
     if (item.type == ModItemTypeSlider) return 74.0;
     return 56.0;
 }
+
 - (UITableViewCell *)tableView:(UITableView *)tv cellForRowAtIndexPath:(NSIndexPath *)ip {
     NSString *cid = [NSString stringWithFormat:@"C_%ld_%ld", (long)ip.section, (long)ip.row];
     UITableViewCell *cell = [tv dequeueReusableCellWithIdentifier:cid];
@@ -158,6 +167,7 @@
     }
     return cell;
 }
+
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
     ModSettingItem *item = self.sections[ip.section][ip.row];
@@ -181,6 +191,7 @@
         [self presentViewController:al animated:YES completion:nil];
     }
 }
+
 - (void)switchChanged:(UISwitch *)s {
     ModSettingItem *item = self.sections[s.tag / 100][s.tag % 100];
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
@@ -188,6 +199,7 @@
     [[NSUserDefaults standardUserDefaults] synchronize];
     [[NSNotificationCenter defaultCenter] postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
 }
+
 - (void)segmentChanged:(UISegmentedControl *)s {
     NSInteger raw = s.tag - 9000;
     ModSettingItem *item = self.sections[raw / 100][raw % 100];
@@ -196,12 +208,14 @@
     [[NSNotificationCenter defaultCenter] postNotificationName:@"AyuWhiteGramSettingsChanged" object:nil];
     if ([item.defaultsKey isEqualToString:@"AyuMod_FontStyleIndex"]) [self.tableView reloadData];
 }
+
 - (void)sliderChanged:(UISlider *)s {
     NSInteger raw = s.tag - 9000;
     ModSettingItem *item = self.sections[raw / 100][raw % 100];
     [[NSUserDefaults standardUserDefaults] setFloat:s.value forKey:item.defaultsKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
+
 + (void)presentFromTopMostController {
     UIWindow *kw = nil;
     for (UIWindowScene *sc in [UIApplication sharedApplication].connectedScenes) {
@@ -217,6 +231,7 @@
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     [top presentViewController:nav animated:YES completion:nil];
 }
+
 @end
 static UIWindow *getActiveKeyWindow(void) {
     for (UIWindowScene *sc in [UIApplication sharedApplication].connectedScenes) {
@@ -227,6 +242,7 @@ static UIWindow *getActiveKeyWindow(void) {
     }
     return nil;
 }
+
 static UIImage *createSnowflakeImage(void) {
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(16, 16), NO, 0.0);
     [@"\u2744" drawInRect:CGRectMake(0, 0, 16, 16) withAttributes:@{
@@ -237,6 +253,7 @@ static UIImage *createSnowflakeImage(void) {
     UIGraphicsEndImageContext();
     return img;
 }
+
 static void updateVisualOverlaysForWindow(UIWindow *window) {
     if (!window) return;
     CALayer *oldSnow = nil;
@@ -263,6 +280,7 @@ static void updateVisualOverlaysForWindow(UIWindow *window) {
             [window.layer addSublayer:snow];
         }
     } else if (oldSnow) [oldSnow removeFromSuperlayer];
+
     UIView *oldBadge = [window viewWithTag:887766];
     if (isSettingEnabled(@"AyuMod_TopBadge")) {
         if (!oldBadge) {
@@ -281,9 +299,21 @@ static void updateVisualOverlaysForWindow(UIWindow *window) {
         [window bringSubviewToFront:[window viewWithTag:887766]];
     } else if (oldBadge) [oldBadge removeFromSuperview];
 }
+
+%ctor {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        isTweakReady = YES;
+        UIWindow *kw = getActiveKeyWindow();
+        if (kw) {
+            updateVisualOverlaysForWindow(kw);
+        }
+    });
+}
+
 %hook UIWindow
 - (void)makeKeyAndVisible {
     %orig;
+    if (![NSThread isMainThread]) return;
     BOOL hasGesture = NO;
     for (UIGestureRecognizer *gr in self.gestureRecognizers) {
         if ([gr.name isEqualToString:@"CustomModMenuGesture"]) {
@@ -292,14 +322,19 @@ static void updateVisualOverlaysForWindow(UIWindow *window) {
     }
     if (!hasGesture) {
         UILongPressGestureRecognizer *lp = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleCustomModGesture:)];
-        lp.numberOfTouchesRequired = 2; lp.minimumPressDuration = 0.6; lp.name = @"CustomModMenuGesture";
+        lp.numberOfTouchesRequired = 2;
+        lp.minimumPressDuration = 0.6;
+        lp.name = @"CustomModMenuGesture";
         [self addGestureRecognizer:lp];
         [[NSNotificationCenter defaultCenter] addObserverForName:@"AyuWhiteGramSettingsChanged" object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *n) {
-            updateVisualOverlaysForWindow(self);
+            if (self.isKeyWindow) updateVisualOverlaysForWindow(self);
         }];
     }
-    updateVisualOverlaysForWindow(self);
+    if (isTweakReady && self.isKeyWindow) {
+        updateVisualOverlaysForWindow(self);
+    }
 }
+
 %new
 - (void)handleCustomModGesture:(UILongPressGestureRecognizer *)s {
     if (s.state == UIGestureRecognizerStateBegan) {
@@ -308,103 +343,58 @@ static void updateVisualOverlaysForWindow(UIWindow *window) {
     }
 }
 %end
-%hook MTRequest
-- (void)setPayload:(NSData *)p metadata:(id)m shortMetadata:(id)sm responseParser:(id)rp {
-    if (m) {
-        NSString *md = [m description];
-        if (isSettingEnabled(@"CustomMod_GhostRead") && ([md containsString:@"readHistory"] || [md containsString:@"readMessageContents"] || [md containsString:@"readMentions"] || [md containsString:@"readReactions"])) return;
-        if (isSettingEnabled(@"CustomMod_GhostOnline") && [md containsString:@"updateStatus"] && [md containsString:@"offline: false"]) return;
-        if (isSettingEnabled(@"CustomMod_HideTyping") && ([md containsString:@"setTyping"] || [md containsString:@"SendMessageTypingAction"] || [md containsString:@"SendMessageRecordAudioAction"] || [md containsString:@"SendMessageRecordVideoAction"] || [md containsString:@"SendMessageUploadDocumentAction"] || [md containsString:@"SendMessageUploadPhotoAction"])) return;
-        if (isSettingEnabled(@"CustomMod_GhostStories") && ([md containsString:@"readStories"] || [md containsString:@"incrementStoryViews"])) return;
-        if (isSettingEnabled(@"CustomMod_NoAds") && [md containsString:@"getSponsoredMessages"]) return;
-        if ([md containsString:@"sendStarGift"] || [md containsString:@"payments.sendPaymentForm"]) {
-            NSTimeInterval left = [DeletedMessagesStorage remainingAntiScamSecondsForPeer:999999];
-            if (left > 0) {
-                NSInteger hrs = (NSInteger)left / 3600, mins = ((NSInteger)left % 3600) / 60;
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    NSString *msg = [NSString stringWithFormat:@"Отправлять подарки можно через %ld ч. %ld мин. общения.", (long)hrs, (long)mins];
-                    UIAlertController *al = [UIAlertController alertControllerWithTitle:@"Анти-скам защита" message:msg preferredStyle:UIAlertControllerStyleAlert];
-                    [al addAction:[UIAlertAction actionWithTitle:@"Понятно" style:UIAlertActionStyleDefault handler:nil]];
-                    UIViewController *top = getActiveKeyWindow().rootViewController;
-                    while (top.presentedViewController) top = top.presentedViewController;
-                    [top presentViewController:al animated:YES completion:nil];
-                });
-                return;
-            }
-        }
-        if (isSettingEnabled(@"CustomMod_ConfirmCalls") && [md containsString:@"requestCall"]) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                UIAlertController *al = [UIAlertController alertControllerWithTitle:@"Подтверждение звонка" message:@"Вы действительно хотите позвонить?" preferredStyle:UIAlertControllerStyleAlert];
-                [al addAction:[UIAlertAction actionWithTitle:@"Отмена" style:UIAlertActionStyleCancel handler:nil]];
-                UIViewController *top = getActiveKeyWindow().rootViewController;
-                while (top.presentedViewController) top = top.presentedViewController;
-                [top presentViewController:al animated:YES completion:nil];
-            });
-            return;
-        }
-    }
-    %orig;
-}
-%end
-%hook MTProto
-- (void)receivedMessage:(id)msg {
-    if (msg) {
-        NSString *d = [msg description];
-        if ([d containsString:@"updateNewMessage"] || [d containsString:@"updateShortMessage"]) [DeletedMessagesStorage recordChatStartIfNeeded:999999];
-        if (isSettingEnabled(@"CustomMod_AntiDelete") && ([d containsString:@"updateDeleteMessages"] || [d containsString:@"updateDeleteChannelMessages"])) {
-            NSRegularExpression *rx = [NSRegularExpression regularExpressionWithPattern:@"messages:\\s*\\[([0-9,\\s]+)\\]" options:0 error:nil];
-            NSTextCheckingResult *mt = [rx firstMatchInString:d options:0 range:NSMakeRange(0, d.length)];
-            if (mt && mt.numberOfRanges > 1) {
-                for (NSString *raw in [[d substringWithRange:[mt rangeAtIndex:1]] componentsSeparatedByString:@","]) {
-                    [DeletedMessagesStorage markMessageAsDeleted:[[raw stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] longLongValue]];
-                }
-            }
-            return;
-        }
-    }
-    %orig;
-}
-%end
+
 %hook UILabel
 - (void)setText:(NSString *)t {
-    if (t && t.length > 0) {
-        if (isSettingEnabled(@"CustomMod_AntiDelete") && t.length == 5 && [t characterAtIndex:2] == ':') {
-            UIView *sv = self.superview;
-            while (sv) {
-                if ([NSStringFromClass([sv class]) containsString:@"ChatMessageItemView"]) {
-                    @try {
-                        id item = [sv valueForKey:@"item"];
-                        NSNumber *num = [[item valueForKey:@"message"] valueForKey:@"id"];
-                        if (num && [DeletedMessagesStorage isMessageDeleted:[num longLongValue]]) {
-                            UIColor *c = [DeletedMessagesStorage deletedHighlightColor];
-                            t = [NSString stringWithFormat:@"%@ %@", [DeletedMessagesStorage deletedIconSymbol], t];
-                            self.textColor = c;
-                            sv.backgroundColor = [c colorWithAlphaComponent:[DeletedMessagesStorage deletedBackgroundAlpha]];
-                            sv.layer.cornerRadius = 12;
-                        }
-                    } @catch (NSException *e) {}
-                    break;
-                }
-                sv = sv.superview;
+    if (!isTweakReady || ![NSThread isMainThread] || !t || t.length == 0) {
+        %orig(t);
+        return;
+    }
+    if (isSettingEnabled(@"CustomMod_AntiDelete") && t.length == 5 && [t characterAtIndex:2] == ':') {
+        UIView *sv = self.superview;
+        int depth = 0;
+        while (sv && depth < 6) {
+            if ([NSStringFromClass([sv class]) containsString:@"ChatMessageItemView"]) {
+                @try {
+                    id item = [sv valueForKey:@"item"];
+                    NSNumber *num = [[item valueForKey:@"message"] valueForKey:@"id"];
+                    if (num && [DeletedMessagesStorage isMessageDeleted:[num longLongValue]]) {
+                        UIColor *c = [DeletedMessagesStorage deletedHighlightColor];
+                        t = [NSString stringWithFormat:@"%@ %@", [DeletedMessagesStorage deletedIconSymbol], t];
+                        self.textColor = c;
+                        sv.backgroundColor = [c colorWithAlphaComponent:[DeletedMessagesStorage deletedBackgroundAlpha]];
+                        sv.layer.cornerRadius = 12;
+                    }
+                } @catch (NSException *e) {}
+                break;
             }
+            sv = sv.superview;
+            depth++;
         }
-        if (isSettingEnabled(@"AyuMod_EnableLocalStars") && ([t isEqualToString:@"Мои звёзды"] || [t isEqualToString:@"Telegram Stars"])) {
-            t = [NSString stringWithFormat:@"%@ \u2022 %ld \u2605", t, (long)getSettingInt(@"AyuMod_LocalStars", 5000)];
-        }
+    }
+    if (isSettingEnabled(@"AyuMod_EnableLocalStars") && ([t isEqualToString:@"Мои звёзды"] || [t isEqualToString:@"Telegram Stars"])) {
+        t = [NSString stringWithFormat:@"%@ \u2022 %ld \u2605", t, (long)getSettingInt(@"AyuMod_LocalStars", 5000)];
     }
     %orig(t);
 }
+
 - (void)setFont:(UIFont *)f {
-    if (f && getSettingInt(@"AyuMod_FontStyleIndex", 0) > 0) f = [DeletedMessagesStorage customModFontWithSize:f.pointSize weight:UIFontWeightRegular];
+    if (isTweakReady && [NSThread isMainThread] && f && getSettingInt(@"AyuMod_FontStyleIndex", 0) > 0) {
+        f = [DeletedMessagesStorage customModFontWithSize:f.pointSize weight:UIFontWeightRegular];
+    }
     %orig(f);
 }
 %end
+
 %hook UITableView
 - (void)didMoveToWindow {
     %orig;
-    if (isSettingEnabled(@"AyuMod_GlassTheme") && self.window) self.backgroundColor = [[UIColor systemBackgroundColor] colorWithAlphaComponent:0.78];
+    if (isTweakReady && isSettingEnabled(@"AyuMod_GlassTheme") && self.window) {
+        self.backgroundColor = [[UIColor systemBackgroundColor] colorWithAlphaComponent:0.78];
+    }
 }
 %end
+
 %hook UITextField
 - (void)setSecureTextEntry:(BOOL)s {
     if (isSettingEnabled(@"CustomMod_AllowScreenshots")) { %orig(NO); return; }
