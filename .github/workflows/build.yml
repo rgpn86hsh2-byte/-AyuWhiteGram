@@ -16,7 +16,7 @@ jobs:
     - name: Install Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y fakeroot ldid zip unzip curl git clang llvm
+        sudo apt-get install -y fakeroot zip unzip curl git clang llvm perl
 
     - name: Setup Theos
       run: |
@@ -29,7 +29,7 @@ jobs:
       env:
         THEOS: ${{ env.HOME }}/theos
       run: |
-        make package FINALPACKAGE=1
+        make _THEOS_TARGET_IPHONE_CODESIGN=0
 
     - name: Upload Dylib Artifact
       uses: actions/upload-artifact@v4
