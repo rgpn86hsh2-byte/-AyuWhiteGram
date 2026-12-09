@@ -1,4 +1,4 @@
-name: Build iOS Tweak
+name: Build iOS IPA
 
 on:
   push:
@@ -20,8 +20,19 @@ jobs:
       run: |
         make _THEOS_TARGET_IPHONE_CODESIGN=0
 
-    - name: Upload Dylib Artifact
+    - name: Download Base Telegram IPA
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release download base -p "*.ipa" -O base.ipa
+
+    - name: Inject Dylib into IPA
+      run: |
+        pip install --break-system-packages https://github.com
+        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices
+
+    - name: Upload Ready IPA
       uses: actions/upload-artifact@v4
       with:
-        name: AyuWhiteGram-Dylib
-        path: .theos/obj/debug/*.dylib
+        name: AyuWhiteGram-IPA
+        path: AyuWhiteGram.ipa
