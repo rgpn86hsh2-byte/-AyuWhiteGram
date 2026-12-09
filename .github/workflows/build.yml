@@ -33,22 +33,20 @@ jobs:
       run: |
         python3 -c '
         import json, subprocess, urllib.request
-        queries = ["Telegram+ipa+decrypted", "Telegram+TrollStore+ipa", "TrollStore-IPAs"]
-        for q in queries:
-            raw = subprocess.check_output(["gh", "api", "search/repositories?q=" + q + "&sort=stars&per_page=25"])
-            for r in json.loads(raw)["items"]:
-                try:
-                    ep = "repos/" + r["full_name"] + "/releases?per_page=20"
-                    rels = json.loads(subprocess.check_output(["gh", "api", ep]))
-                    for rel in rels:
-                        for a in rel.get("assets", []):
-                            n = a["name"].lower()
-                            if "telegram" in n and n.endswith(".ipa"):
-                                print("FOUND:", r["full_name"], a["name"])
-                                urllib.request.urlretrieve(a["browser_download_url"], "base.ipa")
-                                exit(0)
-                except Exception:
-                    pass
+        raw = subprocess.check_output(["gh", "api", "search/repositories?q=TrollStore+IPA&sort=updated&per_page=30"])
+        for r in json.loads(raw)["items"]:
+            try:
+                ep = "repos/" + r["full_name"] + "/releases?per_page=15"
+                rels = json.loads(subprocess.check_output(["gh", "api", ep]))
+                for rel in rels:
+                    for a in rel.get("assets", []):
+                        n = a["name"].lower()
+                        if ("telegram_11." in n or "telegram-11." in n or "telegram_12." in n or "telegram-12." in n or "telegram_13." in n or "telegram-13." in n) and n.endswith(".ipa"):
+                            print("FOUND FRESH:", r["full_name"], a["name"])
+                            urllib.request.urlretrieve(a["browser_download_url"], "base.ipa")
+                            exit(0)
+            except Exception:
+                pass
         exit(1)
         '
 
