@@ -96,7 +96,7 @@ jobs:
 
     - name: Inject Dylib into IPA
       run: |
-        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices --remove-plugins
+        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" -u -e
 
     - name: Upload Ready IPA
       uses: actions/upload-artifact@v4
