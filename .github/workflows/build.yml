@@ -1,9 +1,39 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Theos
+      uses: Randomblock1/theos-action@v1.6
+
+    - name: Compile Tweak
+      run: |
+        make _THEOS_TARGET_IPHONE_CODESIGN=0
+
+    - name: Install Cyan Injector
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        rm -rf /tmp/cyan
+        gh repo clone asdfzxcvbn/pyzule-rw /tmp/cyan
+        pip install --break-system-packages /tmp/cyan
+
     - name: Fetch Decrypted Telegram IPA
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         python3 -c '
-        import json, subprocess, urllib.request
+        import json, subprocess, urllib.request, urllib.parse
 
         queries = [
             "Telegram decrypted ipa",
@@ -16,7 +46,7 @@
             raw = subprocess.check_output(["gh", "api", url])
             for r in json.loads(raw).get("items", []):
                 try:
-                    ep = f"repos/{r[\"full_name\"]}/releases?per_page=10"
+                    ep = "repos/" + r["full_name"] + "/releases?per_page=10"
                     rels = json.loads(subprocess.check_output(["gh", "api", ep]))
                     for rel in rels:
                         for a in rel.get("assets", []):
@@ -30,3 +60,13 @@
         print("IPA not found")
         exit(1)
         '
+
+    - name: Inject Dylib into IPA
+      run: |
+        cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices
+
+    - name: Upload Ready IPA
+      uses: actions/upload-artifact@v4
+      with:
+        name: AyuWhiteGram-IPA
+        path: AyuWhiteGram.ipa
