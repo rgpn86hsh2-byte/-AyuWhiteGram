@@ -20,14 +20,21 @@ jobs:
       run: |
         make _THEOS_TARGET_IPHONE_CODESIGN=0
 
-    - name: Fetch Decrypted Telegram IPA
+    - name: Install Cyan Injector
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        curl -L -f "https://github.com" -o base.ipa || \
-        curl -L -f "https://archive.org" -o base.ipa
+        gh repo clone asdfzxcvbn/pyzule-rw /tmp/cyan
+        pip install --break-system-packages /tmp/cyan
+
+    - name: Fetch Decrypted Telegram IPA
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release download -R swaggyP36000/TrollStore-IPAs -p "*Telegram*.ipa" -O base.ipa
 
     - name: Inject Dylib into IPA
       run: |
-        pip install --break-system-packages pyzule
         cyan -i base.ipa -o AyuWhiteGram.ipa -f .theos/obj/debug/AyuWhiteGram.dylib -n "AyuWhiteGram" --remove-supported-devices
 
     - name: Upload Ready IPA
