@@ -20,10 +20,9 @@ jobs:
 
     - name: Setup Theos
       run: |
-        git clone --recursive https://github.com $HOME/theos
-        curl -LO https://github.com
-        unzip -q master.zip
-        mv sdks-master/*.sdk $HOME/theos/sdks/
+        gh repo clone theos/theos $HOME/theos -- --recursive
+        gh repo clone theos/sdks /tmp/sdks -- --depth=1
+        mv /tmp/sdks/*.sdk $HOME/theos/sdks/
 
     - name: Compile Tweak
       env:
