@@ -32,16 +32,15 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: |
         python3 -c '
-        import os, json, urllib.request
-        req = urllib.request.Request("https://github.com", headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})
-        repos = json.loads(urllib.request.urlopen(req).read())["items"]
-        for r in repos:
-            r_url = f"https://github.com{r[\"full_name\"]}/releases?per_page=20"
-            rels = json.loads(urllib.request.urlopen(urllib.request.Request(r_url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})).read())
+        import json, subprocess, urllib.request
+        raw = subprocess.check_output(["gh", "api", "search/repositories?q=TrollStore-IPAs&sort=updated&per_page=15"])
+        for r in json.loads(raw)["items"]:
+            ep = "repos/" + r["full_name"] + "/releases?per_page=15"
+            rels = json.loads(subprocess.check_output(["gh", "api", ep]))
             for rel in rels:
                 for a in rel.get("assets", []):
                     if "telegram" in a["name"].lower() and a["name"].endswith(".ipa"):
-                        print("Found:", a["browser_download_url"])
+                        print("Downloading:", a["name"])
                         urllib.request.urlretrieve(a["browser_download_url"], "base.ipa")
                         exit(0)
         exit(1)
