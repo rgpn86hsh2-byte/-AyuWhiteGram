@@ -7,22 +7,13 @@ static BOOL isSettingEnabled(NSString *key) {
 }
 
 static NSInteger getSettingInt(NSString *key, NSInteger defaultVal) {
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:key] == nil) {
-        return defaultVal;
-    }
+    if ([[NSUserDefaults standardUserDefaults] objectForKey:key] == nil) return defaultVal;
     return [[NSUserDefaults standardUserDefaults] integerForKey:key];
 }
 
 static float getSettingFloat(NSString *key, float defaultVal) {
-    if ([[NSUserDefaults standardUserDefaults] objectForKey:key] == nil) {
-        return defaultVal;
-    }
+    if ([[NSUserDefaults standardUserDefaults] objectForKey:key] == nil) return defaultVal;
     return [[NSUserDefaults standardUserDefaults] floatForKey:key];
-}
-
-static NSString *getSettingString(NSString *key, NSString *defaultVal) {
-    NSString *val = [[NSUserDefaults standardUserDefaults] stringForKey:key];
-    return val ? val : defaultVal;
 }
 
 @interface DeletedMessagesStorage : NSObject
@@ -30,10 +21,8 @@ static NSString *getSettingString(NSString *key, NSString *defaultVal) {
 + (void)markMessageAsDeleted:(int64_t)msgId;
 + (BOOL)isMessageDeleted:(int64_t)msgId;
 + (void)clearHistory;
-
 + (void)recordChatStartIfNeeded:(int64_t)peerId;
 + (NSTimeInterval)remainingAntiScamSecondsForPeer:(int64_t)peerId;
-
 + (UIColor *)deletedHighlightColor;
 + (NSString *)deletedIconSymbol;
 + (CGFloat)deletedBackgroundAlpha;
@@ -56,9 +45,7 @@ static NSString *getSettingString(NSString *key, NSString *defaultVal) {
     if (msgId <= 0) return;
     [[self deletedIds] addObject:@(msgId)];
     NSArray *allIds = [[self deletedIds] allObjects];
-    if (allIds.count > 4000) {
-        allIds = [allIds subarrayWithRange:NSMakeRange(allIds.count - 4000, 4000)];
-    }
+    if (allIds.count > 4000) allIds = [allIds subarrayWithRange:NSMakeRange(allIds.count - 4000, 4000)];
     [[NSUserDefaults standardUserDefaults] setObject:allIds forKey:@"AyuMod_DeletedMsgIds"];
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
@@ -72,7 +59,6 @@ static NSString *getSettingString(NSString *key, NSString *defaultVal) {
     [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"AyuMod_DeletedMsgIds"];
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
-
 + (void)recordChatStartIfNeeded:(int64_t)peerId {
     if (peerId == 0) return;
     NSString *key = [NSString stringWithFormat:@"AyuMod_ChatStart_%lld", peerId];
@@ -164,19 +150,13 @@ typedef NS_ENUM(NSInteger, ModItemType) {
 
 + (instancetype)switchWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(NSString *)icon color:(UIColor *)color key:(NSString *)key {
     ModSettingItem *item = [[ModSettingItem alloc] init];
-    item.title = title;
-    item.subtitle = subtitle;
-    item.iconName = icon;
-    item.iconBgColor = color;
-    item.defaultsKey = key;
-    item.type = ModItemTypeSwitch;
+    item.title = title; item.subtitle = subtitle; item.iconName = icon; item.iconBgColor = color; item.defaultsKey = key; item.type = ModItemTypeSwitch;
     return item;
 }
 
 + (instancetype)segmentWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(NSString *)icon color:(UIColor *)color key:(NSString *)key options:(NSArray<NSString *> *)options {
     ModSettingItem *item = [self switchWithTitle:title subtitle:subtitle icon:icon color:color key:key];
-    item.type = ModItemTypeSegment;
-    item.segmentTitles = options;
+    item.type = ModItemTypeSegment; item.segmentTitles = options;
     return item;
 }
 
