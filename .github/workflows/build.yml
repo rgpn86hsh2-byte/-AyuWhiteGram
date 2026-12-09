@@ -31,11 +31,21 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        URL=$(gh api "repos/swaggyP36000/TrollStore-IPAs/releases?per_page=30" --jq '[.[].assets[] | select(.name | test("Telegram.*\\.ipa$"; "i"))][0].browser_download_url')
-        if [ -z "$URL" ]; then
-          URL=$(gh api "repos/Neoncat-OG/TrollStore-IPAs/releases?per_page=30" --jq '[.[].assets[] | select(.name | test("Telegram.*\\.ipa$"; "i"))][0].browser_download_url')
-        fi
-        curl -L -f "$URL" -o base.ipa
+        python3 -c '
+        import os, json, urllib.request
+        req = urllib.request.Request("https://github.com", headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})
+        repos = json.loads(urllib.request.urlopen(req).read())["items"]
+        for r in repos:
+            r_url = f"https://github.com{r[\"full_name\"]}/releases?per_page=20"
+            rels = json.loads(urllib.request.urlopen(urllib.request.Request(r_url, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})).read())
+            for rel in rels:
+                for a in rel.get("assets", []):
+                    if "telegram" in a["name"].lower() and a["name"].endswith(".ipa"):
+                        print("Found:", a["browser_download_url"])
+                        urllib.request.urlretrieve(a["browser_download_url"], "base.ipa")
+                        exit(0)
+        exit(1)
+        '
 
     - name: Inject Dylib into IPA
       run: |
